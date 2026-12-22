@@ -118,6 +118,10 @@ class RunTaskHandler(
 
     message.withLocking {
       message.withTask { origStage, taskModel, task ->
+        if (taskModel.status.isComplete) {
+          log.warn("Ignoring RunTask for task ${taskModel.id} (${taskModel.name}) of stage ${origStage.id} as it is already ${taskModel.status}")
+          return@withTask
+        }
         var stage = origStage
         stage.withAuth {
           stage.withLoggingContext(taskModel) {
