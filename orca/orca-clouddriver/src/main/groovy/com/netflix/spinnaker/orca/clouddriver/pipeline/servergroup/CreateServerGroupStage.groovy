@@ -76,11 +76,7 @@ class CreateServerGroupStage extends AbstractDeployStrategyStage implements Forc
       @Nonnull StageExecution stage,
       @Nonnull ContextParameterProcessor contextParameterProcessor,
       @Nonnull ExpressionEvaluationSummary summary) {
-    if (Boolean.TRUE.equals(stage.context.get("skipExpressionEvaluation"))) {
-      processDefaultEntries(stage, contextParameterProcessor, summary, ["osConfig"])
-      return false
-    }
-    return true
+    return SkipOsConfigExpressionEvaluation.processExpressions(this, stage, contextParameterProcessor, summary)
   }
 
   @Override

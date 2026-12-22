@@ -16,17 +16,20 @@
 
 package com.netflix.spinnaker.orca.kato.pipeline
 
+import com.netflix.spinnaker.kork.expressions.ExpressionEvaluationSummary
 import com.netflix.spinnaker.orca.api.pipeline.models.StageExecution
 import com.netflix.spinnaker.orca.api.pipeline.graph.StageGraphBuilder
 import com.netflix.spinnaker.orca.api.pipeline.models.Trigger
+import com.netflix.spinnaker.orca.pipeline.ExpressionAwareStageDefinitionBuilder
 import com.netflix.spinnaker.orca.pipeline.StageExecutionFactory
+import com.netflix.spinnaker.orca.pipeline.util.ContextParameterProcessor
 
 import javax.annotation.Nonnull
 import com.netflix.spinnaker.orca.api.pipeline.Task
 import com.netflix.spinnaker.orca.api.pipeline.TaskResult
 import com.netflix.spinnaker.orca.clouddriver.pipeline.servergroup.CloneServerGroupStage
 import com.netflix.spinnaker.orca.clouddriver.pipeline.servergroup.CreateServerGroupStage
-import com.netflix.spinnaker.orca.api.pipeline.graph.StageDefinitionBuilder
+import com.netflix.spinnaker.orca.clouddriver.pipeline.servergroup.SkipOsConfigExpressionEvaluation
 import com.netflix.spinnaker.orca.api.pipeline.graph.TaskNode
 import com.netflix.spinnaker.orca.pipeline.model.PipelineTrigger
 import groovy.transform.CompileDynamic
@@ -39,7 +42,7 @@ import static com.netflix.spinnaker.orca.api.pipeline.SyntheticStageOwner.STAGE_
 @Component
 @Slf4j
 @CompileStatic
-class ParallelDeployStage implements StageDefinitionBuilder {
+class ParallelDeployStage extends ExpressionAwareStageDefinitionBuilder {
 
   @Deprecated
   public static final String PIPELINE_CONFIG_TYPE = "deploy"
@@ -48,6 +51,14 @@ class ParallelDeployStage implements StageDefinitionBuilder {
   @Override
   String getType() {
     return PIPELINE_CONFIG_TYPE
+  }
+
+  @Override
+  boolean processExpressions(
+      @Nonnull StageExecution stage,
+      @Nonnull ContextParameterProcessor contextParameterProcessor,
+      @Nonnull ExpressionEvaluationSummary summary) {
+    return SkipOsConfigExpressionEvaluation.processExpressions(this, stage, contextParameterProcessor, summary)
   }
 
   @Override
