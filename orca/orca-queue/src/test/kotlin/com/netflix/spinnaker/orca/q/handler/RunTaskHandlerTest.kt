@@ -123,6 +123,44 @@ object RunTaskHandlerTest : SubjectSpek<RunTaskHandler>({
 
   describe("running a task") {
 
+    describe("that has already completed") {
+      val pipeline = pipeline {
+        stage {
+          type = "whatever"
+          task {
+            id = "1"
+            status = SUCCEEDED
+            startTime = clock.instant().toEpochMilli()
+          }
+        }
+      }
+      val stage = pipeline.stages.first()
+      val message = RunTask(pipeline.type, pipeline.id, "foo", stage.id, "1", DummyTask::class.java)
+
+      beforeGroup {
+        tasks.forEach { whenever(it.extensionClass) doReturn it::class.java }
+        taskExecutionInterceptors.forEach { whenever(it.beforeTaskExecution(task, stage)) doReturn stage }
+        taskExecutionInterceptors.forEach { whenever(it.afterTaskExecution(task, stage, TaskResult.SUCCEEDED)) doReturn TaskResult.SUCCEEDED }
+        whenever(task.execute(any())) doReturn TaskResult.SUCCEEDED
+        whenever(repository.retrieve(PIPELINE, message.executionId)) doReturn pipeline
+        setupRetriableLock(true, retriableLock)
+      }
+
+      afterGroup(::resetMocks)
+
+      action("the handler receives a message") {
+        subject.handle(message)
+      }
+
+      it("does not execute the task again") {
+        verify(task, never()).execute(any())
+      }
+
+      it("does not complete the task again") {
+        verifyNoInteractions(queue)
+      }
+    }
+
     describe("that completes successfully") {
       val pipeline = pipeline {
         stage {

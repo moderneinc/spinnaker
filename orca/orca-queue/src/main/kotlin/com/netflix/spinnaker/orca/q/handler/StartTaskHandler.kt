@@ -50,7 +50,9 @@ class StartTaskHandler(
 
   override fun handle(message: StartTask) {
     message.withTask { stage, task ->
-      if (isTaskEnabled(task)) {
+      if (task.status.isComplete) {
+        log.warn("Ignoring StartTask for task ${task.id} (${task.name}) of stage ${stage.id} as it is already ${task.status}")
+      } else if (isTaskEnabled(task)) {
         task.status = RUNNING
         task.startTime = clock.millis()
         val mergedContextStage = stage.withMergedContext()
